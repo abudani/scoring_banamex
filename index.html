@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Scoring Banamex</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f0f0f0; }
+        .container { max-width: 900px; }
+        .card { background-color: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .input-group label { color: #333; }
+        .btn { padding: 10px 20px; border-radius: 8px; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background-color: #000; color: white; }
+        .btn-primary:hover { background-color: #333; }
+        .btn-secondary { background-color: #333; color: white; }
+        .btn-secondary:hover { background-color: #555; }
+        .btn-tertiary { background-color: #dc2626; color: white; }
+        .btn-tertiary:hover { background-color: #b91c1c; }
+        .program-row:nth-child(odd) { background-color: #f9f9f9; }
+        .program-row td { padding: 12px; }
+        .actions-container {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-6 flex flex-col items-center min-h-screen">
+    <div class="container mx-auto p-6 bg-white rounded-xl shadow-lg">
+        <div class="actions-container">
+            <button onclick="exportToPdf()" class="btn btn-secondary text-sm">Exportar a PDF</button>
+            <button onclick="clearSavedScores()" class="btn btn-tertiary text-sm">Limpiar Selección</button>
+        </div>
+        <h1 class="text-3xl font-bold text-center mb-6 text-gray-800">Sistema de Scoring</h1>
+        <h2 class="text-xl text-center text-gray-600 mb-8">Selección de Programas para Fomento Social Banamex</h2>
+
+        <div id="content-to-export">
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Preguntas Orientadoras</h3>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-gray-600">
+                    <div class="card p-4">
+                        <p class="font-bold">1. Enfoque nacional con adaptaciones regionales</p>
+                        <p>¿Qué tan fácil es implementar este programa en diferentes estados o municipios sin perder su esencia?</p>
+                    </div>
+                    <div class="card p-4">
+                        <p class="font-bold">2. Atención a poblaciones vulnerables</p>
+                        <p>¿Qué tan directa e inmediata es la ayuda que el programa le brinda a las poblaciones más necesitadas?</p>
+                    </div>
+                    <div class="card p-4">
+                        <p class="font-bold">3. Involucramiento de stakeholders</p>
+                        <p>¿Qué tan fácil es para los clientes y colaboradores participar activamente?</p>
+                    </div>
+                    <div class="card p-4">
+                        <p class="font-bold">4. Diferenciación</p>
+                        <p>¿Qué tan único es este programa en el sector de la inversión social?</p>
+                    </div>
+                    <div class="card p-4">
+                        <p class="font-bold">5. Visibilidad</p>
+                        <p>¿Qué tan fácil es explicar la causa de este programa y generar interés?</p>
+                    </div>
+                    <div class="card p-4">
+                        <p class="font-bold">6. Resultados a corto plazo</p>
+                        <p>¿Cuándo se verán los resultados tangibles del programa?</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">1. Ponderación de Parámetros</h3>
+                <p class="text-sm text-gray-600 mb-2">Asigna un peso a cada criterio. El total debe sumar 100%.</p>
+                <div id="weightsContainer" class="flex flex-col md:flex-row gap-4">
+                    <div class="flex-1">
+                        <label class="block mb-1 text-sm text-gray-600" for="weight-enfoque">Enfoque nacional</label>
+                        <input type="number" id="weight-enfoque" value="15" min="0" max="100" class="w-full p-2 border rounded-md text-sm">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block mb-1 text-sm text-gray-600" for="weight-vulnerables">Poblaciones vulnerables</label>
+                        <input type="number" id="weight-vulnerables" value="20" min="0" max="100" class="w-full p-2 border rounded-md text-sm">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block mb-1 text-sm text-gray-600" for="weight-involucramiento">Involucramiento</label>
+                        <input type="number" id="weight-involucramiento" value="20" min="0" max="100" class="w-full p-2 border rounded-md text-sm">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block mb-1 text-sm text-gray-600" for="weight-diferenciacion">Diferenciación</label>
+                        <input type="number" id="weight-diferenciacion" value="10" min="0" max="100" class="w-full p-2 border rounded-md text-sm">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block mb-1 text-sm text-gray-600" for="weight-visibilidad">Visibilidad</label>
+                        <input type="number" id="weight-visibilidad" value="15" min="0" max="100" class="w-full p-2 border rounded-md text-sm">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block mb-1 text-sm text-gray-600" for="weight-resultados">Resultados a corto plazo</label>
+                        <input type="number" id="weight-resultados" value="20" min="0" max="100" class="w-full p-2 border rounded-md text-sm">
+                    </div>
+                </div>
+                 <p id="weight-sum-alert" class="text-red-500 text-sm mt-2 hidden">La suma de los pesos no es 100%.</p>
+            </div>
+
+            <h3 class="text-lg font-semibold text-gray-700 mb-4">2. Evalúa los Programas</h3>
+            <div class="overflow-x-auto mb-6">
+                <table class="w-full text-sm text-left text-gray-500 rounded-lg shadow-md">
+                    <thead class="text-xs text-white uppercase bg-gray-700">
+                        <tr>
+                            <th scope="col" class="py-3 px-6 rounded-tl-lg">Programa</th>
+                            <th scope="col" class="py-3 px-6">Enfoque Nacional</th>
+                            <th scope="col" class="py-3 px-6">Poblaciones Vulnerables</th>
+                            <th scope="col" class="py-3 px-6">Involucramiento</th>
+                            <th scope="col" class="py-3 px-6">Diferenciación</th>
+                            <th scope="col" class="py-3 px-6">Visibilidad</th>
+                            <th scope="col" class="py-3 px-6 rounded-tr-lg">Resultados Corto Plazo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scoringTableBody" class="bg-white divide-y divide-gray-200">
+                        <tr class="program-row" data-name="Banamex 1x1">
+                            <td class="px-6 py-4 font-bold text-gray-800">Banamex 1x1 (Desastres y Resiliencia)</td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                        </tr>
+                        <tr class="program-row" data-name="Hecho a Mano">
+                            <td class="px-6 py-4 font-bold text-gray-800">Hecho a Mano con Banamex (Economía de la Cultura)</td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="3">3</option><option value="5">5</option><option value="4">4</option><option value="2">2</option><option value="1">1</option></select></td>
+                        </tr>
+                        <tr class="program-row" data-name="Cultura que inspira">
+                            <td class="px-6 py-4 font-bold text-gray-800">Cultura que inspira Banamex (Patrimonio Cultural)</td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="3">3</option><option value="5">5</option><option value="4">4</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="2">2</option><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="1">1</option></select></td>
+                        </tr>
+                        <tr class="program-row" data-name="Economía Sustentable">
+                            <td class="px-6 py-4 font-bold text-gray-800">Economía Sustentable Banamex (Desarrollo Rural)</td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="3">3</option><option value="5">5</option><option value="4">4</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="2">2</option><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                        </tr>
+                        <tr class="program-row" data-name="Banamex Nutre Futuro">
+                            <td class="px-6 py-4 font-bold text-gray-800">Banamex Nutre Futuro (Primera Infancia)</td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="2">2</option><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                        </tr>
+                        <tr class="program-row" data-name="Banamex por el cuidado">
+                            <td class="px-6 py-4 font-bold text-gray-800">Banamex por el cuidado (Economía del Cuidado)</td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="5">5</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-4 mb-8 items-center w-full">
+                <div class="flex-1 w-full">
+                    <label for="userName" class="block text-sm font-medium text-gray-700 mb-1">Tu Nombre</label>
+                    <input type="text" id="userName" placeholder="Escribe tu nombre aquí" class="w-full p-2 border rounded-md text-sm">
+                </div>
+                <button onclick="calculateAndSaveScores()" class="btn btn-primary w-full md:w-auto">Calcular y Guardar Selección</button>
+            </div>
+            
+            <div id="pdf-content">
+                <h3 class="text-xl font-bold text-center mb-6 text-gray-800">Reporte de Selecciones Guardadas</h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">Mis Resultados</h3>
+                        <div class="card p-4">
+                            <table class="w-full text-sm text-left text-gray-500">
+                                <thead>
+                                    <tr class="border-b border-gray-300">
+                                        <th class="py-2">Programa</th>
+                                        <th class="py-2 text-right">Puntuación Final</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="myResultsBody">
+                                    <tr><td colspan="2" class="py-4 text-center text-gray-400">Tus resultados aparecerán aquí.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-700 mb-4">Puntuaciones Guardadas</h3>
+                        <div class="card p-4">
+                            <table class="w-full text-sm text-left text-gray-500">
+                                <thead>
+                                    <tr class="border-b border-gray-300">
+                                        <th class="py-2">Usuario</th>
+                                        <th class="py-2 text-right">Top 3 Programas</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="savedScoresBody">
+                                    <tr><td colspan="2" class="py-4 text-center text-gray-400">Las puntuaciones guardadas se cargarán aquí.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function calculateAndSaveScores() {
+            const userName = document.getElementById('userName').value.trim();
+            const scores = calculateScores();
+            if (!scores) {
+                document.getElementById('weight-sum-alert').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('weight-sum-alert').classList.add('hidden');
+
+            const savedScores = JSON.parse(localStorage.getItem('savedScores') || '[]');
+            const newScore = {
+                id: Date.now(),
+                userName: userName || 'Anónimo',
+                scores: scores
+            };
+
+            savedScores.push(newScore);
+            localStorage.setItem('savedScores', JSON.stringify(savedScores));
+
+            displayMyResults(scores);
+            displaySavedScores();
+            alert('¡Tu selección ha sido guardada!');
+        }
+
+        function calculateScores() {
+            const weights = {};
+            const weightInputs = document.querySelectorAll('#weightsContainer input[type="number"]');
+            let totalWeight = 0;
+            weightInputs.forEach(input => {
+                weights[input.id.replace('weight-', '')] = parseFloat(input.value);
+                totalWeight += parseFloat(input.value);
+            });
+
+            if (totalWeight !== 100) {
+                return null;
+            }
+
+            const programs = document.querySelectorAll('.program-row');
+            const scores = {};
+            programs.forEach(row => {
+                const programName = row.getAttribute('data-name');
+                const selects = row.querySelectorAll('select');
+                let programScore = 0;
+                const paramNames = ['enfoque', 'vulnerables', 'involucramiento', 'diferenciacion', 'visibilidad', 'resultados'];
+                selects.forEach((select, i) => {
+                    const rating = parseFloat(select.value);
+                    programScore += rating * (weights[paramNames[i]] / 100);
+                });
+                scores[programName] = programScore.toFixed(2);
+            });
+            return scores;
+        }
+
+        function displayMyResults(scores) {
+            const myResultsBody = document.getElementById('myResultsBody');
+            myResultsBody.innerHTML = '';
+            const sortedScores = Object.entries(scores).sort(([, a], [, b]) => b - a);
+            sortedScores.forEach(([program, score]) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td class="px-6 py-4">${program}</td><td class="px-6 py-4 font-bold text-right">${score}</td>`;
+                myResultsBody.appendChild(tr);
+            });
+        }
+        
+        function displaySavedScores() {
+            const savedScoresBody = document.getElementById('savedScoresBody');
+            savedScoresBody.innerHTML = '';
+            const savedScores = JSON.parse(localStorage.getItem('savedScores') || '[]');
+            
+            if (savedScores.length === 0) {
+                savedScoresBody.innerHTML = '<tr><td colspan="2" class="py-4 text-center text-gray-400">Aún no hay puntuaciones guardadas.</td></tr>';
+                return;
+            }
+
+            const groupedScores = {};
+            savedScores.forEach(savedScore => {
+                const userName = savedScore.userName || 'Anónimo';
+                if (!groupedScores[userName]) {
+                    groupedScores[userName] = [];
+                }
+                const sortedPrograms = Object.entries(savedScore.scores).sort(([, a], [, b]) => b - a);
+                groupedScores[userName].push(sortedPrograms.slice(0, 3));
+            });
+
+            for (const userName in groupedScores) {
+                const tr = document.createElement('tr');
+                let topProgramsHtml = '';
+                const latestScores = groupedScores[userName][groupedScores[userName].length - 1];
+                
+                latestScores.forEach(([program, score]) => {
+                    topProgramsHtml += `<div class="mb-1">${program}: <span class="font-bold">${score}</span></div>`;
+                });
+
+                tr.innerHTML = `<td class="px-6 py-4">${userName}</td><td class="px-6 py-4 text-right">${topProgramsHtml}</td>`;
+                savedScoresBody.appendChild(tr);
+            }
+        }
+        
+        function clearSavedScores() {
+            if (confirm('¿Estás seguro de que quieres borrar todas las puntuaciones guardadas?')) {
+                localStorage.removeItem('savedScores');
+                displaySavedScores();
+            }
+        }
+
+        function exportToPdf() {
+            const element = document.getElementById('pdf-content');
+            const opt = {
+                margin: 1,
+                filename: 'reporte-selecciones-banamex.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        window.onload = displaySavedScores;
+    </script>
+</body>
+</html>
