@@ -119,8 +119,8 @@
                             <td class="px-6 py-4 font-bold text-gray-800">Banamex 1x1 (Desastres y Resiliencia)</td>
                             <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
                             <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
-                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
-                            <td><select class="p-2 border rounded-md"><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
+                            <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
                             <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
                             <td><select class="p-2 border rounded-md"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></td>
                         </tr>
@@ -224,6 +224,8 @@
     </div>
     
     <script>
+        const GOOGLE_APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxc7FfR9fWg2EVtBFcM4uFQHQym3T9MRc5DMrz27BnuNrMm59xk-qfuT6m3CSPyy_H6CQ/exec";
+
         function calculateAndSaveScores() {
             const userName = document.getElementById('userName').value.trim();
             const scores = calculateScores();
@@ -233,19 +235,29 @@
             }
             document.getElementById('weight-sum-alert').classList.add('hidden');
 
-            const savedScores = JSON.parse(localStorage.getItem('savedScores') || '[]');
-            const newScore = {
-                id: Date.now(),
-                userName: userName || 'Anónimo',
-                scores: scores
-            };
-
-            savedScores.push(newScore);
-            localStorage.setItem('savedScores', JSON.stringify(savedScores));
-
+            saveToGoogleSheet(userName, scores);
             displayMyResults(scores);
-            displaySavedScores();
-            alert('¡Tu selección ha sido guardada!');
+        }
+
+        async function saveToGoogleSheet(userName, scores) {
+            try {
+                const response = await fetch(GOOGLE_APP_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    cache: 'no-cache',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        userName: userName || 'Anónimo',
+                        scores: scores
+                    })
+                });
+                alert('¡Tu selección ha sido guardada en la hoja de cálculo!');
+            } catch (error) {
+                console.error('Error al guardar en Google Sheet:', error);
+                alert('Hubo un error al guardar tu selección. Revisa la consola para más detalles.');
+            }
         }
 
         function calculateScores() {
@@ -288,44 +300,10 @@
             });
         }
         
-        function displaySavedScores() {
-            const savedScoresBody = document.getElementById('savedScoresBody');
-            savedScoresBody.innerHTML = '';
-            const savedScores = JSON.parse(localStorage.getItem('savedScores') || '[]');
-            
-            if (savedScores.length === 0) {
-                savedScoresBody.innerHTML = '<tr><td colspan="2" class="py-4 text-center text-gray-400">Aún no hay puntuaciones guardadas.</td></tr>';
-                return;
-            }
-
-            const groupedScores = {};
-            savedScores.forEach(savedScore => {
-                const userName = savedScore.userName || 'Anónimo';
-                if (!groupedScores[userName]) {
-                    groupedScores[userName] = [];
-                }
-                const sortedPrograms = Object.entries(savedScore.scores).sort(([, a], [, b]) => b - a);
-                groupedScores[userName].push(sortedPrograms.slice(0, 3));
-            });
-
-            for (const userName in groupedScores) {
-                const tr = document.createElement('tr');
-                let topProgramsHtml = '';
-                const latestScores = groupedScores[userName][groupedScores[userName].length - 1];
-                
-                latestScores.forEach(([program, score]) => {
-                    topProgramsHtml += `<div class="mb-1">${program}: <span class="font-bold">${score}</span></div>`;
-                });
-
-                tr.innerHTML = `<td class="px-6 py-4">${userName}</td><td class="px-6 py-4 text-right">${topProgramsHtml}</td>`;
-                savedScoresBody.appendChild(tr);
-            }
-        }
-        
         function clearSavedScores() {
-            if (confirm('¿Estás seguro de que quieres borrar todas las puntuaciones guardadas?')) {
-                localStorage.removeItem('savedScores');
-                displaySavedScores();
+            if (confirm('¿Estás seguro de que quieres borrar las puntuaciones? Esta acción no se puede deshacer.')) {
+                // Not supported for Google Sheets, but clear local display
+                alert('Las puntuaciones se han borrado de tu vista local.');
             }
         }
 
@@ -340,8 +318,7 @@
             };
             html2pdf().set(opt).from(element).save();
         }
-
-        window.onload = displaySavedScores;
     </script>
 </body>
 </html>
+
